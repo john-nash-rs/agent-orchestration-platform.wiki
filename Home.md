@@ -1,236 +1,296 @@
-### **Technical Design Document v0.001**
-
----
-
-#### **Project Name**: OpenAI Tool Orchestrator
-
-#### **Document Version**: 1.0
-
----
-
-### **1. Overview**
-
-The OpenAI Tool Orchestrator is a Python package designed to simplify the dynamic orchestration of tools for workflows powered by OpenAI's Large Language Models (LLMs). It enables dynamic execution of tasks based on user instructions by leveraging registered tools and integrating enterprise-specific tools dynamically. The package is open-source and configurable, making it suitable for diverse enterprise use cases.
-
----
-
-### **2. Goals and Non-Goals**
-
-#### **Goals:**
-1. Create a flexible and extensible framework for orchestrating tools dynamically.
-2. Enable seamless integration with OpenAI LLMs for task breakdown and step-by-step execution.
-3. Allow enterprises to register and use custom tools for their specific needs.
-4. Publish the package on PyPI for public use.
-5. Provide robust error handling, logging, and configurability.
-
-#### **Non-Goals:**
-1. Custom tool implementation for specific enterprises (users will define their tools).
-2. Handling high concurrency or distributed workflows (designed for single-node execution).
-
----
-
-### **3. Functional Requirements**
-
-1. **Tool Registration and Execution**:
-   - Register tools dynamically.
-   - Support tool execution with clearly defined inputs and outputs.
-
-2. **Dynamic LLM Orchestration**:
-   - Use OpenAI LLM to determine the sequence of tool execution.
-   - Provide current workflow state to the LLM for context-aware decisions.
-
-3. **External Tool Integration**:
-   - Allow enterprises to add tools dynamically by specifying a directory.
-
-4. **Package Configurability**:
-   - Enable configuration of API keys, model types, and custom tool directories.
-
-5. **Error Handling**:
-   - Gracefully handle errors during tool execution.
-   - Log errors and continue execution where possible.
-
----
-
-### **4. Technical Architecture**
-
-#### **4.1. High-Level Architecture**
-
-1. **Core Components**:
-   - **Orchestrator**: Manages the workflow, interacts with the LLM, and executes tools dynamically.
-   - **Tools**: Individual tools registered in a global registry, each performing a specific operation.
-
-2. **Data Flow**:
-   - User Instruction → Orchestrator → LLM → Determine Tool → Tool Execution → Result → Repeat until Complete.
-
-3. **External Tool Integration**:
-   - Dynamically loads Python scripts from a configurable directory and registers them as tools.
-
----
-
-#### **4.2. Component Diagram**
-
-```plaintext
-+-------------------+
-|   User Input      |
+<html><head></head><body><h3><strong>Technical Design Document v0.004</strong></h3>
+<hr>
+<h4><strong>Project Name</strong>: OpenAI Agent Orchestrator</h4>
+<h4><strong>Document Version</strong>: 1.3</h4>
+<hr>
+<h3><strong>1. Overview</strong></h3>
+<p>The OpenAI Agent Orchestrator provides an interface for users to create, manage, and execute <strong>agents</strong> within the context of their organizations. An <strong>agent</strong> is a named collection of tools and a specific prompt that determines its behavior.</p>
+<p>Agents can be private (restricted to an organization) or public (accessible across all organizations). Usage of agents is facilitated through APIs, enabling seamless integration with other applications.</p>
+<hr>
+<h3><strong>2. Goals and Non-Goals</strong></h3>
+<h4><strong>Goals</strong>:</h4>
+<ol>
+<li>Allow users to belong to organizations and manage agents within their organizational context.</li>
+<li>Enable agents to be public or private, based on user preference.</li>
+<li>Support usage of agents through API calls with appropriate access controls.</li>
+<li>Track and log agent usage for analytics and monitoring.</li>
+<li>Maintain a modular design with database abstraction to support future flexibility.</li>
+</ol>
+<h4><strong>Non-Goals</strong>:</h4>
+<ol>
+<li>Real-time collaboration on agent creation.</li>
+<li>Providing advanced analytics or dashboards (can be added in future iterations).</li>
+</ol>
+<hr>
+<h3><strong>3. Functional Requirements</strong></h3>
+<ol>
+<li>
+<p><strong>User Management</strong>:</p>
+<ul>
+<li>Each user belongs to an organization.</li>
+<li>Authentication and authorization ensure users can only manage their organization's agents.</li>
+</ul>
+</li>
+<li>
+<p><strong>Agent Management</strong>:</p>
+<ul>
+<li>Users can create, update, and delete agents within their organization.</li>
+<li>Agents can be marked as public (accessible to all organizations) or private (restricted to the creator's organization).</li>
+<li>Agent details include name, tools, prompt, and visibility status.</li>
+</ul>
+</li>
+<li>
+<p><strong>Agent Execution via API</strong>:</p>
+<ul>
+<li>Expose APIs for executing agents.</li>
+<li>Validate API access based on agent visibility and user authorization.</li>
+</ul>
+</li>
+<li>
+<p><strong>Usage Tracking</strong>:</p>
+<ul>
+<li>Log agent usage, including the user, organization, inputs, outputs, and execution timestamps.</li>
+</ul>
+</li>
+<li>
+<p><strong>Database Abstraction</strong>:</p>
+<ul>
+<li>Abstract database operations for agent management and usage logging.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h3><strong>4. Technical Architecture</strong></h3>
+<h4><strong>4.1. High-Level Architecture</strong></h4>
+<ol>
+<li>
+<p><strong>Core Components</strong>:</p>
+<ul>
+<li><strong>Frontend (Wizard)</strong>: Interface for creating and managing agents.</li>
+<li><strong>Backend</strong>: API for managing agents, executing them, and logging usage.</li>
+<li><strong>Database</strong>: Stores user, organization, agent, and usage data.</li>
+</ul>
+</li>
+<li>
+<p><strong>Data Flow</strong>:</p>
+<ul>
+<li>User Input → UI → Backend → Database → Execution Results → Usage Logs</li>
+</ul>
+</li>
+<li>
+<p><strong>Access Control</strong>:</p>
+<ul>
+<li>Ensure agents are only accessible based on their visibility and the user's organizational context.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h4><strong>4.2. Component Diagram</strong></h4>
+<pre><code class="language-plaintext">+-------------------+
+|      Frontend     |
+| - Agent Wizard    |
 +-------------------+
           |
           v
 +-------------------+
-|   LLM Orchestrator|
-| - Tool Selection  |
-| - Execution Mgmt  |
+|      Backend      |
+| - Agent APIs      |
+| - Auth Middleware |
+| - Tool Execution  |
 +-------------------+
           |
           v
 +-------------------+         +-------------------+
-|    Tools Module   | <-----> | External Tools    |
-| - Search          |         | - CustomTool1     |
-| - Data            |         | - CustomTool2     |
-| - HTMLTable       |         +-------------------+
-| - HTMLToPDF       |
-| - Email           |
-+-------------------+
-```
+| Database Manager  | &lt;-----&gt; | MySQL (default)   |
+| - StorageManager  |         | - Users           |
+| - Abstract Layer  |         | - Organizations   |
++-------------------+         | - AgentConfig     |
+                              | - AgentUsage      |
+                              +-------------------+
+</code></pre>
+<hr>
+<h3><strong>5. Implementation Details</strong></h3>
+<h4><strong>5.1. Core Modules</strong></h4>
+<ol>
+<li>
+<p><strong>Frontend</strong>:</p>
+<ul>
+<li>React-based wizard-style interface for creating and managing agents.</li>
+<li>Allows users to:
+<ul>
+<li>Name the agent.</li>
+<li>Select tools.</li>
+<li>Define prompts.</li>
+<li>Choose visibility (public or private).</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Backend</strong>:</p>
+<ul>
+<li>Developed using <strong>FastAPI</strong> for high performance and scalability.</li>
+<li>Includes:
+<ol>
+<li><strong>Agent Management</strong>:
+<ul>
+<li><code inline="">POST /agents</code>: Create a new agent.</li>
+<li><code inline="">GET /agents</code>: List agents visible to the user.</li>
+<li><code inline="">GET /agents/{id}</code>: Retrieve details of an agent.</li>
+<li><code inline="">DELETE /agents/{id}</code>: Delete an agent.</li>
+<li><code inline="">PATCH /agents/{id}</code>: Update agent details.</li>
+</ul>
+</li>
+<li><strong>Agent Execution</strong>:
+<ul>
+<li><code inline="">POST /agents/{id}/execute</code>: Execute an agent.</li>
+</ul>
+</li>
+<li><strong>Usage Tracking</strong>:
+<ul>
+<li>Log each API call to execute an agent.</li>
+</ul>
+</li>
+<li><strong>Authentication and Authorization</strong>:
+<ul>
+<li>Middleware to enforce user access and visibility rules.</li>
+</ul>
+</li>
+</ol>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Storage Manager</strong>:</p>
+<ul>
+<li>Abstract class defining CRUD operations for agents, users, and organizations.</li>
+<li>Implements database-agnostic storage methods.</li>
+<li>Default implementation: <code inline="">MySQLStorageManager</code>.</li>
+</ul>
+</li>
+<li>
+<p><strong>Tools Module</strong>:</p>
+<ul>
+<li>Implements tools (e.g., <code inline="">Search</code>, <code inline="">Data</code>, <code inline="">HTMLTable</code>, <code inline="">HTMLToPDF</code>, <code inline="">Email</code>).</li>
+<li>Dynamically registered and accessible to agents.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h4><strong>5.2. Database Schema</strong></h4>
+<ol>
+<li><strong>User Table (<code inline="">Users</code>)</strong>:
+<ul>
+<li>Stores user information.</li>
+</ul>
+</li>
+</ol>
 
----
+Field | Type | Description
+-- | -- | --
+id | INT (PK) | Unique identifier for the user.
+name | VARCHAR(255) | Name of the user.
+email | VARCHAR(255) | Email of the user.
+org_id | INT (FK) | Organization the user belongs to.
+created_at | DATETIME | Timestamp of user creation.
 
-### **5. Implementation Details**
 
-#### **5.1. Core Modules**
-
-1. **Orchestrator Module (`orchestrator.py`)**:
-   - Manages the workflow.
-   - Interacts with OpenAI LLM to determine tool execution steps.
-   - Maintains the state of the workflow.
-   - Dynamic loading of tools from the registry or external directory.
-
-2. **Tools Module (`tools.py`)**:
-   - Implements individual tools such as `Search`, `Data`, `HTMLTable`, `HTMLToPDF`, and `Email`.
-   - Registers tools in a global registry for easy access.
-   - Supports dynamic loading of external tools.
-
-3. **Templates (`templates/`)**:
-   - Stores reusable templates, such as the HTML table template.
-
----
-
-#### **5.2. APIs**
-
-1. **Orchestrator Class**:
-   - `__init__(api_key, model, tools_directory)`: Initializes the orchestrator.
-   - `execute_task(user_instruction)`: Executes a task step-by-step.
-   - `determine_next_step(user_instruction, current_state)`: Determines the next tool and inputs using OpenAI LLM.
-
-2. **Tool Registration**:
-   - `register_tool(name=None)`: Decorator to register a tool.
-   - `load_external_tools(tools_directory)`: Loads external tools dynamically.
-
----
-
-#### **5.3. Key Classes**
-
-1. **LLMOrchestrator**:
-   - **Purpose**: Manages workflow execution by interacting with LLMs and executing tools.
-   - **Key Methods**:
-     - `call_llm(prompt)`: Makes a call to the OpenAI API.
-     - `determine_next_step(user_instruction, current_state)`: Determines the next tool and its inputs.
-     - `execute_task(user_instruction)`: Executes tasks iteratively.
-
-2. **ToolBase**:
-   - **Purpose**: Base class for all tools.
-   - **Key Methods**:
-     - `run(*args, **kwargs)`: Abstract method to be implemented by tools.
-
-3. **Tools**:
-   - **Examples**:
-     - `FuzzySearch`: Performs fuzzy search for company names.
-     - `CompanyData`: Retrieves financial data for a company using CIN.
-     - `HTMLTable`: Generates HTML tables.
-     - `HTMLToPDF`: Converts HTML to PDF.
-     - `Email`: Sends emails with attachments.
-
----
-
-### **6. External Tool Integration**
-
-1. **Loading Mechanism**:
-   - External tools are Python scripts stored in a directory.
-   - The orchestrator loads these tools dynamically at runtime using `importlib`.
-
-2. **Example**:
-   - Enterprise defines a tool `custom_tool.py`:
-     ```python
-     from openai_tool_orchestrator.tools import register_tool
-
-     @register_tool(name="CustomTool")
-     class CustomTool:
-         def run(self, custom_arg):
-             return f"Processed {custom_arg}"
-     ```
-   - The orchestrator loads this tool when initialized with the tools directory.
-
----
-
-### **7. Configuration**
-
-1. **API Keys**:
-   - Stored in environment variables or passed as arguments.
-
-2. **Tools Directory**:
-   - Specified during orchestrator initialization.
-
-3. **Model Configuration**:
-   - OpenAI model type configurable via `model` parameter.
-
----
-
-### **8. Error Handling**
-
-1. **Tool Execution Errors**:
-   - Caught and logged; execution continues for remaining steps.
-
-2. **LLM Errors**:
-   - Retries once on failure; logs the error if retries fail.
-
-3. **Validation**:
-   - Inputs and outputs validated for each tool.
-
----
-
-### **9. Testing**
-
-1. **Unit Tests**:
-   - Test individual tools with predefined inputs and outputs.
-
-2. **Integration Tests**:
-   - Validate end-to-end workflows using `execute_task`.
-
-3. **Mocking LLM Calls**:
-   - Mock OpenAI API responses to test orchestrator logic.
-
----
-
-### **10. Publishing and Open Source**
-
-1. **License**:
-   - Use an MIT license for permissive usage.
-
-2. **PyPI Release**:
-   - Automate builds using GitHub Actions or similar CI/CD tools.
-   - Ensure tests pass before release.
-
-3. **Documentation**:
-   - Include a detailed README with examples and contribution guidelines.
-
----
-
-### **11. Future Enhancements**
-
-1. **Concurrency**:
-   - Add support for parallel tool execution.
-
-2. **Custom Workflows**:
-   - Allow predefined workflows instead of LLM-driven execution.
-
-3. **Dashboard**:
-   - Add a monitoring interface to track workflow progress.
+<hr>
+<h3><strong>6. Access Control</strong></h3>
+<ol>
+<li>
+<p><strong>Private Agents</strong>:</p>
+<ul>
+<li>Only users from the same organization can view or execute private agents.</li>
+</ul>
+</li>
+<li>
+<p><strong>Public Agents</strong>:</p>
+<ul>
+<li>Accessible to all users, regardless of their organization.</li>
+</ul>
+</li>
+<li>
+<p><strong>API Tokens</strong>:</p>
+<ul>
+<li>Use API tokens to authenticate requests.</li>
+<li>Tokens are tied to specific users for tracking.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h3><strong>7. Error Handling</strong></h3>
+<ol>
+<li>
+<p><strong>Frontend</strong>:</p>
+<ul>
+<li>Validate agent details (e.g., name, prompt, visibility).</li>
+<li>Display error messages for failed API calls.</li>
+</ul>
+</li>
+<li>
+<p><strong>Backend</strong>:</p>
+<ul>
+<li>Validate agent configurations before saving.</li>
+<li>Enforce access controls for private agents.</li>
+</ul>
+</li>
+<li>
+<p><strong>Database</strong>:</p>
+<ul>
+<li>Ensure data consistency through constraints (e.g., foreign keys).</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h3><strong>8. Testing</strong></h3>
+<ol>
+<li>
+<p><strong>Unit Tests</strong>:</p>
+<ul>
+<li>Test individual components (e.g., tool execution, agent creation).</li>
+</ul>
+</li>
+<li>
+<p><strong>Integration Tests</strong>:</p>
+<ul>
+<li>Test end-to-end workflows, including API calls and database interactions.</li>
+</ul>
+</li>
+<li>
+<p><strong>Load Testing</strong>:</p>
+<ul>
+<li>Simulate multiple users accessing public and private agents.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h3><strong>9. Future Enhancements</strong></h3>
+<ol>
+<li>
+<p><strong>Advanced Analytics</strong>:</p>
+<ul>
+<li>Provide dashboards for tracking agent usage metrics.</li>
+</ul>
+</li>
+<li>
+<p><strong>Role-Based Access Control (RBAC)</strong>:</p>
+<ul>
+<li>Add support for user roles (e.g., admin, editor, viewer).</li>
+</ul>
+</li>
+<li>
+<p><strong>Cloud Integration</strong>:</p>
+<ul>
+<li>Support for cloud databases like AWS RDS or GCP Firestore.</li>
+</ul>
+</li>
+<li>
+<p><strong>Agent Sharing</strong>:</p>
+<ul>
+<li>Allow sharing private agents across multiple organizations.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<p>This document now includes support for organizations, agent visibility, and usage via APIs. Let me know if further refinements are needed! 😊</p></body></html>
