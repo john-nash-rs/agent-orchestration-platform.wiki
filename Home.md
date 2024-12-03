@@ -293,4 +293,4 @@ created_at | DATETIME | Timestamp of user creation.
 </li>
 </ol>
 <hr>
-<p>This document now includes support for organizations, agent visibility, and usage via APIs. Let me know if further refinements are needed! 😊</p></body></html>
+</body></html>
